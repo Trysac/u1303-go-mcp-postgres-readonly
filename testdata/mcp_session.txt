@@ -1,0 +1,12 @@
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"inspector","version":"0.0.0"}}}
+< {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05","capabilities":{"tools":{"listChanged":false}},"serverInfo":{"name":"go-mcp-postgres-readonly","version":"1.0.0"}}}
+> {"jsonrpc":"2.0","method":"notifications/initialized"}
+< -
+> {"jsonrpc":"2.0","id":2,"method":"tools/list"}
+< {"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"list_schemas","description":"List the schemas allowed by the read-only policy.","inputSchema":{"type":"object"}},{"name":"list_tables","description":"List tables in one allowed schema.","inputSchema":{"type":"object","properties":{"schema":{"type":"string","description":"Schema name from the allowlist."}},"required":["schema"]}},{"name":"describe_table","description":"Describe the columns of one table in an allowed schema.","inputSchema":{"type":"object","properties":{"schema":{"type":"string","description":"Schema name from the allowlist."},"table":{"type":"string","description":"Table name."}},"required":["schema","table"]}},{"name":"query","description":"Run one read-only SELECT statement over allowlisted schemas.","inputSchema":{"type":"object","properties":{"sql":{"type":"string","description":"A single SELECT statement."}},"required":["sql"]}}]}}
+> {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"list_schemas","arguments":{}}}
+< {"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"{\"schemas\":[\"public\"]}"}],"isError":false}}
+> {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"query","arguments":{"sql":"SELECT id FROM public.users"}}}
+< {"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"{\"columns\":[\"id\"],\"rows\":[[\"1\"],[\"2\"]],\"truncated\":false}"}],"isError":false}}
+> {"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"query","arguments":{"sql":"DELETE FROM public.users"}}}
+< {"jsonrpc":"2.0","id":5,"result":{"content":[{"type":"text","text":"gomcppostgresreadonly: not_a_select: only plain SELECT statements are accepted"}],"isError":true}}
