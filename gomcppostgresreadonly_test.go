@@ -2,52 +2,29 @@ package gomcppostgresreadonly_test
 
 import (
 	"errors"
-	"fmt"
+	"strings"
 	"testing"
 
-	"github.com/Trysac/u1303-go-mcp-postgres-readonly"
+	gomcppostgresreadonly "github.com/Trysac/u1303-go-mcp-postgres-readonly"
 )
 
-func TestNormalize(t *testing.T) {
-	tests := []struct {
-		name    string
-		input   string
-		want    string
-		wantErr error
-	}{
-		{name: "trims and lower-cases", input: "  Hello World ", want: "hello world"},
-		{name: "already normal", input: "abc", want: "abc"},
-		{name: "keeps inner spacing", input: "A  B", want: "a  b"},
-		{name: "tabs and newlines are whitespace", input: "\tX\n", want: "x"},
-		{name: "empty is rejected", input: "", wantErr: gomcppostgresreadonly.ErrBlank},
-		{name: "whitespace only is rejected", input: " \t\n ", wantErr: gomcppostgresreadonly.ErrBlank},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got, err := gomcppostgresreadonly.Normalize(tt.input)
-			if !errors.Is(err, tt.wantErr) {
-				t.Fatalf("Normalize(%q) error = %v, want %v", tt.input, err, tt.wantErr)
-			}
-			if got != tt.want {
-				t.Fatalf("Normalize(%q) = %q, want %q", tt.input, got, tt.want)
-			}
-		})
+func TestNewErrorTruncatesMessage(t *testing.T) {
+	err := gomcppostgresreadonly.NewError("parse_error", strings.Repeat("a", 300))
+	if len(err.Message) != 200 {
+		t.Fatalf("NewError message length = %d, want 200", len(err.Message))
 	}
 }
 
-func TestErrBlankMessage(t *testing.T) {
-	if got, want := gomcppostgresreadonly.ErrBlank.Error(), "gomcppostgresreadonly: input is blank"; got != want {
-		t.Fatalf("ErrBlank.Error() = %q, want %q", got, want)
+func TestErrorMessage(t *testing.T) {
+	err := gomcppostgresreadonly.NewError("blank", "statement is blank")
+	if got, want := err.Error(), "gomcppostgresreadonly: blank: statement is blank"; got != want {
+		t.Fatalf("Error() = %q, want %q", got, want)
 	}
-}
-
-func ExampleNormalize() {
-	out, _ := gomcppostgresreadonly.Normalize("  Hello World ")
-	fmt.Println(out)
-
-	_, err := gomcppostgresreadonly.Normalize("   ")
-	fmt.Println("rejected:", err)
-	// Output:
-	// hello world
-	// rejected: gomcppostgresreadonly: input is blank
+	var target *gomcppostgresreadonly.Error
+	if !errors.As(err, &target) {
+		t.Fatal("errors.As must match the library error type")
+	}
+	if target.Code != "blank" {
+		t.Fatalf("Code = %q, want %q", target.Code, "blank")
+	}
 }
